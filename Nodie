@@ -1,0 +1,109 @@
+const { Client, GatewayIntentBits, Partials } = require('discord.js');
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildMembers
+  ],
+  partials: [Partials.Channel]
+});
+
+
+// ===============================
+// 👑 الصلاحيات
+// ===============================
+
+const OWNER_ROLE = "1276293819138314263";
+const LEADERSHIP_ROLE = "PUT_LEADERSHIP_ROLE_HERE";
+
+const STAFF_ROLES = [
+  "1276293818945376472",
+  "PUT_STAFF_ROLE_2"
+];
+
+function isOwner(member) {
+  return member?.roles?.cache?.has(OWNER_ROLE);
+}
+
+function isLeadership(member) {
+  return isOwner(member) || member?.roles?.cache?.has(LEADERSHIP_ROLE);
+}
+
+function isStaff(member) {
+  return isLeadership(member) || member?.roles?.cache?.some(r => STAFF_ROLES.includes(r.id));
+}
+
+async function staffOnly(interaction) {
+  if (!isStaff(interaction.member)) {
+    await interaction.reply({ content: "❌ هذا الأمر للستاف فقط", ephemeral: true });
+    return false;
+  }
+  return true;
+}
+
+async function leadershipOnly(interaction) {
+  if (!isLeadership(interaction.member)) {
+    await interaction.reply({ content: "❌ هذا الأمر لرئاسة السيرفر فقط", ephemeral: true });
+    return false;
+  }
+  return true;
+}
+
+
+// ===============================
+// 🤖 تشغيل البوت
+// ===============================
+
+client.once('ready', () => {
+  console.log(`✅ Bot is online as ${client.user.tag}`);
+});
+
+
+// ===============================
+// 🎯 الأوامر
+// ===============================
+
+client.on('interactionCreate', async interaction => {
+  if (!interaction.isChatInputCommand()) return;
+
+
+  // 🧪 اختبار
+  if (interaction.commandName === 'ping') {
+    return interaction.reply('🏓 Pong!');
+  }
+
+
+  // ⭐ إضافة نقاط (رئاسة فقط)
+  if (interaction.commandName === 'اضافة-نقاط') {
+
+    if (!(await leadershipOnly(interaction))) return;
+
+    const member = interaction.options.getMember('عضو');
+    const amount = interaction.options.getInteger('عدد');
+
+    return interaction.reply(`👑 تم إضافة ${amount} نقطة لـ ${member}`);
+  }
+
+
+  // 🗑️ حذف تكت (ستاف)
+  if (interaction.commandName === 'حذف-تكت') {
+
+    if (!(await staffOnly(interaction))) return;
+
+    if (!interaction.channel.name.includes('ticket')) {
+      return interaction.reply({ content: "❌ هذا مو تكت", ephemeral: true });
+    }
+
+    await interaction.reply('🗑️ سيتم حذف التكت بعد قليل...');
+    setTimeout(() => interaction.channel.delete().catch(() => {}), 3000);
+  }
+});
+
+
+// ===============================
+// 🔐 تشغيل التوكن
+// ===============================
+
+);
